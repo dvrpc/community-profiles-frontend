@@ -14,7 +14,7 @@ const emptyForm: SqlForm = {
 
 const DATA_SOURCES = [
   { value: "gis", label: "GIS" },
-  { value: "ckan", label: "CKAN (temporarily unavailable)", disabled: true },
+  { value: "ckan", label: "CKAN" },
 ];
 
 const GEO_LEVELS = [
@@ -167,16 +167,11 @@ export default function SqlModal(props: Props) {
                 name="data_source"
                 value={form.data_source}
                 onChange={handleChange}
-                disabled
                 required
-                className="w-full cursor-not-allowed rounded-lg border bg-dvrpc-gray-7 p-2 text-dvrpc-gray-2"
+                className="w-full cursor-pointer rounded-lg border p-2"
               >
                 {DATA_SOURCES.map((source) => (
-                  <option
-                    key={source.value}
-                    value={source.value}
-                    disabled={source.disabled}
-                  >
+                  <option key={source.value} value={source.value}>
                     {source.label}
                   </option>
                 ))}
@@ -217,7 +212,7 @@ export default function SqlModal(props: Props) {
           </div>
         </div>
         <div>
-          {form.data_source !== 'ckan' && (
+          {form.data_source !== "ckan" && (
             <div className="flex gap-2 mt-2">
               <input
                 name="aggregateable"
@@ -231,7 +226,8 @@ export default function SqlModal(props: Props) {
                 Enable Detailed Testing (longer queries){" "}
                 <span className="text-red-600">*</span>
               </label>
-            </div>)}
+            </div>
+          )}
           <div className="mt-4">{renderTestStatus()}</div>
         </div>
         <div className="flex justify-between mt-6">
