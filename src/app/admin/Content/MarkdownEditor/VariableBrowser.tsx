@@ -3,18 +3,19 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Search } from "lucide-react";
-import { Variable } from "@/types/types";
-import { getUsedVariableNames, scoreVariableMatch } from "./utils";
+import { VariableSuggestion } from "@/types/types";
+import { getUsedVariableNames } from "./utils";
+import { scoreVariableMatch } from "../variableUtils";
 
 interface Props {
-  variables: Variable[];
+  variables: VariableSuggestion[];
   isLoading: boolean;
   content: string;
   onInsert: (name: string) => void;
 }
 
 interface VariableListItemProps {
-  variable: Variable;
+  variable: VariableSuggestion;
   onInsert: (name: string) => void;
 }
 
@@ -48,7 +49,7 @@ function VariableListItem({ variable, onInsert }: VariableListItemProps) {
 
 interface VariableGroupProps {
   title: string;
-  variables: Variable[];
+  variables: VariableSuggestion[];
   onInsert: (name: string) => void;
 }
 
@@ -85,11 +86,14 @@ export default function VariableBrowser({
     );
     return getUsedVariableNames(content, variables)
       .map((name) => byName.get(name))
-      .filter((variable): variable is Variable => variable !== undefined);
+      .filter(
+        (variable): variable is VariableSuggestion =>
+          variable !== undefined,
+      );
   }, [content, variables]);
 
   const groupedVariables = useMemo(() => {
-    const groups = new Map<string, Variable[]>();
+    const groups = new Map<string, VariableSuggestion[]>();
     for (const variable of variables) {
       const group = variable.concept || variable.data_source || "Other";
       const entries = groups.get(group) ?? [];
@@ -116,7 +120,7 @@ export default function VariableBrowser({
         (
           item,
         ): item is {
-          variable: Variable;
+          variable: VariableSuggestion;
           score: number;
         } => item.score !== null,
       )
@@ -176,24 +180,19 @@ export default function VariableBrowser({
   }
 
   return (
-    <div className="mt-3 flex h-64 shrink-0 flex-col border-t border-dvrpc-gray-6 pt-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-dvrpc-gray-2">
-          Variables
-        </h4>
-        <span className="text-[11px] text-dvrpc-gray-4">
-          {variables.length} available
-        </span>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative mb-2">
         <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-dvrpc-gray-4" />
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search name, description, concept, ACS ID..."
+          placeholder="Search variables..."
           className="w-full rounded-md border border-dvrpc-gray-5 bg-white py-1.5 pl-7 pr-2 text-xs text-dvrpc-gray-1 placeholder:text-dvrpc-gray-4 focus:border-dvrpc-blue-1 focus:outline-none"
         />
       </div>
+      <p className="mb-2 text-[11px] text-dvrpc-gray-4">
+        {variables.length} available for this geography level
+      </p>
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">{listContent}</div>
     </div>
   );

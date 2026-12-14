@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   useQuery,
   useMutation,
@@ -24,6 +25,7 @@ import {
   SubcategoryRequest,
   Variable,
   VariableBase,
+  VariableSuggestion,
   ACSVariableMetadata,
   AppMetadata,
   BuildStatus,
@@ -38,6 +40,8 @@ import {
   LinkCreate,
   VizCreate,
   VizUpdate,
+  AdminTopicBlock,
+  TopicBlockInput,
 } from "@/types/types";
 import { PRODUCT_BASE_URL } from "@/consts";
 import { TreeLevel } from "@/app/admin/Dashboard";
@@ -62,7 +66,37 @@ export function useContent(id: number, treeLevel: TreeLevel) {
   return useQuery({
     queryKey: ["content", id, treeLevel],
     queryFn: () => apiGet<Content>(`/content/${treeLevel}/${id}`),
-    enabled: id != 0 && (treeLevel == "category" || treeLevel == "topic"),
+    enabled: id != 0 && treeLevel == "category",
+  });
+}
+
+export function useTopicBlocks(topicId: number) {
+  return useQuery({
+    queryKey: ["topic-blocks", topicId],
+    queryFn: () =>
+      apiGet<AdminTopicBlock[]>(`/topic/${topicId}/blocks`),
+    enabled: topicId != 0,
+  });
+}
+
+export function useUpdateTopicBlocks() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      topicId,
+      blocks,
+    }: {
+      topicId: number;
+      blocks: TopicBlockInput[];
+    }) =>
+      apiPutAuthorized<AdminTopicBlock[]>(
+        `/topic/${topicId}/blocks`,
+        { blocks },
+      ),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: ["topic-blocks", variables.topicId] });
+      qc.invalidateQueries({ queryKey: ["content"] });
+    },
   });
 }
 
@@ -125,6 +159,7 @@ export function useCreateVisualization() {
       apiPostAuthorized<number>("/viz", viz),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["viz"] });
+      qc.invalidateQueries({ queryKey: ["topic-blocks"] });
     },
   });
 }
@@ -147,6 +182,7 @@ export function useDeleteVisualization() {
     mutationFn: (id: number) => apiDeleteAuthorized<void>(`/viz/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["viz"] });
+      qc.invalidateQueries({ queryKey: ["topic-blocks"] });
     },
   });
 }
@@ -564,6 +600,32 @@ export function useAppMetadata() {
     queryFn: () => apiGetAuthorized<AppMetadata[]>("/app-metadata"),
     staleTime: Infinity,
   });
+}
+
+export function useVariableSuggestions(geoLevel: GeoLevel) {
+  const { data: variableData, isLoading: variablesLoading } =
+    useGeoVariable(geoLevel);
+  const { data: metadata = [], isLoading: metadataLoading } =
+    useAppMetadata();
+
+  const suggestions = useMemo<VariableSuggestion[]>(() => {
+    const metadataSuggestions = metadata.map((item) => ({
+      id: `metadata-${item.key}`,
+      name: `metadata.${item.key}`,
+      data_source: "metadata",
+      concept: "Metadata",
+      description:
+        item.description ||
+        `Metadata value for ${item.key}`,
+      isMetadata: true,
+    }));
+    return [...(variableData ?? []), ...metadataSuggestions];
+  }, [variableData, metadata]);
+
+  return {
+    variables: suggestions,
+    isLoading: variablesLoading || metadataLoading,
+  };
 }
 
 export function useTriggerBuild() {

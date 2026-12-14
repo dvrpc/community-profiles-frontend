@@ -145,14 +145,65 @@ export interface Subcategory extends CategoryBase {
   topics: Topic[];
 }
 
+export type BlockWidth = "full" | "half";
+
+export type TopicBlock =
+  | {
+      id: number;
+      type: "text";
+      width: BlockWidth;
+      html: string;
+    }
+  | {
+      id: number;
+      type: "viz";
+      width: BlockWidth;
+      viz_id: number;
+    };
+
 export interface Topic extends CategoryBase {
   subcategory_id: number;
   is_visible?: boolean;
   content: string;
+  blocks?: TopicBlock[];
   citations: string[];
   products: string[];
   links: Link[];
   variables: string[];
+}
+
+export interface AdminTopicTextBlock {
+  id: number;
+  topic_id: number;
+  sort_weight: number;
+  type: "text";
+  width: BlockWidth;
+  content_id: number;
+  content: {
+    id: number;
+    file: string;
+    updated_at?: string;
+    last_edited_by?: string | null;
+  };
+}
+
+export interface AdminTopicVizBlock {
+  id: number;
+  topic_id: number;
+  sort_weight: number;
+  type: "viz";
+  width: BlockWidth;
+  viz_id: number;
+}
+
+export type AdminTopicBlock = AdminTopicTextBlock | AdminTopicVizBlock;
+
+export interface TopicBlockInput {
+  id?: number;
+  type: "text" | "viz";
+  width: BlockWidth;
+  content_id?: number;
+  viz_id?: number;
 }
 
 export interface SubcategoryCreate {
@@ -306,6 +357,16 @@ export type Variable = VariableBase & {
 export type VariableForm = VariableBase & {
   id?: number;
 };
+
+export interface VariableSuggestion {
+  id: number | string;
+  name: string;
+  data_source: string;
+  acs_variable?: string;
+  description?: string;
+  concept?: string;
+  isMetadata?: boolean;
+}
 
 export interface ACSVariableMetadata {
   name: string;

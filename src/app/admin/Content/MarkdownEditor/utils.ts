@@ -1,7 +1,14 @@
 import { snippet } from "@codemirror/autocomplete";
 import type { Completion } from "@codemirror/autocomplete";
 import type { EditorView } from "@codemirror/view";
-import { Variable } from "@/types/types";
+import { VariableSuggestion } from "@/types/types";
+import {
+  RankedCompletion,
+  getUsedNames,
+  getVariableCompletions,
+  rankCompletions,
+  scoreNameMatch,
+} from "../variableUtils";
 import {
   ATTRIBUTE_OPTIONS,
   BLOCK_VALUE_TAGS,
@@ -255,21 +262,12 @@ export function extractAllIdentifiers(expr: string): string[] {
 
 export function getUsedVariableNames(
   text: string,
-  variables: Variable[],
+  variables: VariableSuggestion[],
 ): string[] {
-  const variableNames = new Set(variables.map((variable) => variable.name));
-  const used = new Set<string>();
-
-  for (const token of scanTemplateTokens(text)) {
-    if (!token.closed || token.kind === "comment") continue;
-    for (const identifier of extractAllIdentifiers(token.expr)) {
-      if (variableNames.has(identifier)) used.add(identifier);
-    }
-  }
-
-  return variables
-    .map((variable) => variable.name)
-    .filter((name) => used.has(name));
+  const expressions = scanTemplateTokens(text)
+    .filter((token) => token.closed && token.kind !== "comment")
+    .map((token) => token.expr);
+  return getUsedNames(expressions, variables);
 }
 
 interface ValidationContext {
@@ -424,73 +422,6 @@ export function validateTemplate(
 // Matching and ranking
 // ---------------------------------------------------------------------------
 
-/**
- * Returns a score for how well the query matches a variable, or null if it
- * does not match. Searches name, description, concept and ACS variable id.
- */
-export function scoreVariableMatch(
-  query: string,
-  variable: Variable,
-): number | null {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const normalizedQuery = terms.join("");
-  if (!normalizedQuery) return 1;
-
-  const fields: Array<[string, number]> = [
-    [variable.name ?? "", 4],
-    [variable.acs_variable ?? "", 2.5],
-    [variable.concept ?? "", 1.5],
-    [variable.description ?? "", 1],
-  ];
-
-  let best: number | null = null;
-
-  for (const [field, weight] of fields) {
-    const normalizedField = field.toLowerCase();
-    if (!normalizedField) continue;
-
-    let score: number | null = null;
-    const substringIndex = normalizedField.indexOf(normalizedQuery);
-    if (substringIndex !== -1) {
-      score = (substringIndex === 0 ? 1 : 0.7) * weight;
-    } else if (
-      terms.length > 1 &&
-      terms.every((term) => normalizedField.includes(term))
-    ) {
-      score = 0.8 * weight;
-    } else if (isSubsequence(normalizedQuery, normalizedField)) {
-      score = 0.4 * weight;
-    }
-
-    if (score !== null && (best === null || score > best)) {
-      best = score;
-    }
-  }
-
-  return best;
-}
-
-export function scoreNameMatch(
-  query: string,
-  value: string,
-): number | null {
-  const normalizedQuery = query.toLowerCase();
-  const normalizedValue = value.toLowerCase();
-  if (!normalizedQuery) return 1;
-  if (normalizedValue.startsWith(normalizedQuery)) return 3;
-  if (normalizedValue.includes(normalizedQuery)) return 2;
-  if (isSubsequence(normalizedQuery, normalizedValue)) return 1;
-  return null;
-}
-
-function isSubsequence(query: string, value: string): boolean {
-  let queryIndex = 0;
-  for (let i = 0; i < value.length && queryIndex < query.length; i++) {
-    if (value[i] === query[queryIndex]) queryIndex++;
-  }
-  return queryIndex === query.length;
-}
-
 // ---------------------------------------------------------------------------
 // Completion helpers
 // ---------------------------------------------------------------------------
@@ -620,26 +551,9 @@ export function isBlockValueContext(tokenText: string): boolean {
 interface TemplateOptionSource {
   query: string;
   closingDelimiter: string;
-  variables: Variable[];
+  variables: VariableSuggestion[];
   variableNames: Set<string>;
   definitions: TemplateDefinitions;
-}
-
-interface RankedCompletion {
-  option: Completion;
-  score: number;
-  order: number;
-}
-
-function rankCompletions(items: RankedCompletion[]): Completion[] {
-  return items
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        a.order - b.order ||
-        a.option.label.localeCompare(b.option.label),
-    )
-    .map(({ option }) => option);
 }
 
 export function getTemplateOptions({
@@ -651,30 +565,13 @@ export function getTemplateOptions({
 }: TemplateOptionSource): Completion[] {
   const scored: RankedCompletion[] = [];
 
-  for (const variable of variables) {
-    const score = scoreVariableMatch(query, variable);
-    if (score === null) continue;
-    scored.push({
-      score: score + 0.5,
-      order: 0,
-      option: {
-        label: variable.name,
-        detail:
-          variable.description || variable.concept || variable.data_source,
-        info: [
-          variable.concept,
-          variable.description,
-          variable.acs_variable
-            ? `ACS: ${variable.acs_variable}`
-            : undefined,
-        ]
-          .filter(Boolean)
-          .join(" — "),
-        type: "variable",
-        apply: makeCompletionApply(variable.name, closingDelimiter),
-      },
-    });
-  }
+  scored.push(
+    ...getVariableCompletions(
+      query,
+      variables,
+      (name) => makeCompletionApply(name, closingDelimiter),
+    ),
+  );
 
   for (const localName of definitions.variables) {
     if (variableNames.has(localName)) continue;

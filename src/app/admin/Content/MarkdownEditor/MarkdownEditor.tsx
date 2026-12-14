@@ -6,54 +6,29 @@ import {
   useImperativeHandle,
   useRef,
 } from "react";
-import { EditorState, RangeSetBuilder } from "@codemirror/state";
+import { RangeSetBuilder } from "@codemirror/state";
 import {
   Decoration,
   DecorationSet,
   EditorView,
   ViewPlugin,
   ViewUpdate,
-  crosshairCursor,
-  drawSelection,
-  dropCursor,
-  highlightActiveLine,
-  highlightActiveLineGutter,
-  highlightSpecialChars,
-  keymap,
-  lineNumbers,
-  rectangularSelection,
 } from "@codemirror/view";
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  indentWithTab,
-} from "@codemirror/commands";
-import {
-  bracketMatching,
-  defaultHighlightStyle,
-  indentOnInput,
-  syntaxHighlighting,
-} from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import {
   CompletionContext,
   CompletionResult,
   autocompletion,
-  completionKeymap,
   nextSnippetField,
   prevSnippetField,
   snippetKeymap,
   startCompletion,
 } from "@codemirror/autocomplete";
 import { forceLinting, lintGutter, linter } from "@codemirror/lint";
-import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
-import { Variable } from "@/types/types";
-import {
-  EDITOR_THEME,
-  TAG_DELIMITERS,
-  TEMPLATE_TOKEN_CLASSES,
-} from "./consts";
+import { VariableSuggestion } from "@/types/types";
+import { createBaseEditorExtensions } from "../CodeEditor/setup";
+import { useCodeMirrorEditor } from "../CodeEditor/useCodeMirrorEditor";
+import { TAG_DELIMITERS, TEMPLATE_TOKEN_CLASSES } from "./consts";
 import {
   getAttributeOptions,
   getCurrentWord,
@@ -70,7 +45,7 @@ import {
 interface Props {
   value: string;
   handleChange: (value: string) => void;
-  variables: Variable[];
+  variables: VariableSuggestion[];
   variableNames: Set<string>;
 }
 
@@ -170,22 +145,13 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, Props>(
     { value, handleChange, variables, variableNames },
     ref,
   ) {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const viewRef = useRef<EditorView | null>(null);
-    const handleChangeRef = useRef(handleChange);
     const variablesRef = useRef(variables);
     const variableNamesRef = useRef(variableNames);
-    const applyingExternalRef = useRef(false);
-    const latestValueRef = useRef(value);
 
-    handleChangeRef.current = handleChange;
     variablesRef.current = variables;
     variableNamesRef.current = variableNames;
-    latestValueRef.current = value;
 
-    useEffect(() => {
-      if (!containerRef.current) return;
-
+    const getExtensions = () => {
       const templateCompletionSource = (
         context: CompletionContext,
       ): CompletionResult | null => {
@@ -289,78 +255,28 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, Props>(
         { delay: 250 },
       );
 
-      const state = EditorState.create({
-        doc: latestValueRef.current,
-        extensions: [
-          lineNumbers(),
-          highlightActiveLineGutter(),
-          highlightSpecialChars(),
-          history(),
-          drawSelection(),
-          dropCursor(),
-          EditorState.allowMultipleSelections.of(true),
-          indentOnInput(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-          bracketMatching(),
-          rectangularSelection(),
-          crosshairCursor(),
-          highlightActiveLine(),
-          highlightSelectionMatches(),
-          markdown({ base: markdownLanguage }),
-          autocompletion({
-            override: [templateCompletionSource],
-            icons: true,
-            activateOnTyping: true,
-          }),
-          snippetKeymap.of([
-            { key: "Tab", run: nextSnippetField, shift: prevSnippetField },
-          ]),
-          templateHighlight,
-          lintGutter(),
-          templateLinter,
-          keymap.of([
-            ...defaultKeymap,
-            ...searchKeymap,
-            ...historyKeymap,
-            ...completionKeymap,
-            indentWithTab,
-          ]),
-          EditorView.lineWrapping,
-          EDITOR_THEME,
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged && !applyingExternalRef.current) {
-              handleChangeRef.current(update.state.doc.toString());
-            }
-          }),
-        ],
-      });
+      return [
+        ...createBaseEditorExtensions(),
+        markdown({ base: markdownLanguage }),
+        autocompletion({
+          override: [templateCompletionSource],
+          icons: true,
+          activateOnTyping: true,
+        }),
+        snippetKeymap.of([
+          { key: "Tab", run: nextSnippetField, shift: prevSnippetField },
+        ]),
+        templateHighlight,
+        lintGutter(),
+        templateLinter,
+      ];
+    };
 
-      const view = new EditorView({
-        state,
-        parent: containerRef.current,
-      });
-      viewRef.current = view;
-
-      return () => {
-        view.destroy();
-        viewRef.current = null;
-      };
-    }, []);
-
-    // Keep the editor in sync when the value is changed externally
-    // (switching content, restoring a history version, etc.).
-    useEffect(() => {
-      const view = viewRef.current;
-      if (!view) return;
-      const current = view.state.doc.toString();
-      if (current === value) return;
-
-      applyingExternalRef.current = true;
-      view.dispatch({
-        changes: { from: 0, to: current.length, insert: value },
-      });
-      applyingExternalRef.current = false;
-    }, [value]);
+    const { containerRef, viewRef } = useCodeMirrorEditor({
+      value,
+      onChange: handleChange,
+      getExtensions,
+    });
 
     // Re-run diagnostics when the available variables finish loading or the
     // geography level changes.
