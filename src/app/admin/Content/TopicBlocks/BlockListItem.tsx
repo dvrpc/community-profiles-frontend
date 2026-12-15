@@ -95,8 +95,13 @@ export default function BlockListItem({
         <button
           type="button"
           onClick={onRemove}
-          title="Remove block"
-          className="ml-auto rounded p-1 text-red-500 hover:bg-red-50"
+          disabled={total <= 1}
+          title={
+            total <= 1
+              ? "A topic must keep at least one block"
+              : "Remove block"
+          }
+          className="ml-auto rounded p-1 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
         >
           <Trash2 size={14} />
         </button>

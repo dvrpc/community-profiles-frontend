@@ -1,5 +1,4 @@
 import { Topic as TopicType, GeoLevel } from "@/types/types";
-import Visualizations from "../Visualizations/Vizualizations";
 import TopicBlocks from "./TopicBlocks";
 import RelatedProducts from "./RelatedProducts";
 import { Share2, Sheet } from "lucide-react";
@@ -57,51 +56,21 @@ export default function Topic(props: Props) {
         </div>
       </div>
 
-      {topic.blocks && topic.blocks.length > 0 ? (
-        <>
-          <TopicBlocks
-            topicId={topic.id}
-            blocks={topic.blocks}
-            geoLevel={geoLevel}
-            geoid={geoid}
-            buffer_bbox={buffer_bbox}
-          />
-          {(topic.citations.length > 0 || topic.products.length > 0) && (
-            <div className="mt-6 flex flex-col gap-4">
-              {topic.citations.length > 0 && (
-                <p className="text-sm italic">
-                  {topic.citations.join(". ")}
-                </p>
-              )}
-              {topic.products.length > 0 && (
-                <RelatedProducts relatedProducts={topic.products} />
-              )}
-            </div>
+      <TopicBlocks
+        topicId={topic.id}
+        blocks={topic.blocks}
+        geoLevel={geoLevel}
+        geoid={geoid}
+        buffer_bbox={buffer_bbox}
+      />
+      {(topic.citations.length > 0 || topic.products.length > 0) && (
+        <div className="mt-6 flex flex-col gap-4">
+          {topic.citations.length > 0 && (
+            <p className="text-sm italic">{topic.citations.join(". ")}</p>
           )}
-        </>
-      ) : (
-        <div className="flex flex-row ">
-          <div className="w-1/3 flex flex-col gap-4">
-            <div
-              className="flex flex-col gap-4"
-              dangerouslySetInnerHTML={{ __html: topic.content }}
-            />
-            {topic.citations.length > 0 && (
-              <p className="text-sm italic">{topic.citations.join(". ")}</p>
-            )}
-            {topic.products.length > 0 && (
-              <RelatedProducts relatedProducts={topic.products} />
-            )}
-          </div>
-
-          <div className="w-2/3 ml-16">
-            <Visualizations
-              topicId={topic.id}
-              geoLevel={geoLevel}
-              geoid={geoid}
-              buffer_bbox={buffer_bbox}
-            />
-          </div>
+          {topic.products.length > 0 && (
+            <RelatedProducts relatedProducts={topic.products} />
+          )}
         </div>
       )}
     </div>

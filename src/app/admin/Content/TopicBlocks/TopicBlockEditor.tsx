@@ -231,6 +231,7 @@ const TopicBlockEditor = forwardRef<TopicBlockEditorHandle, Props>(
     };
 
     const removeBlock = (key: string) => {
+      if (blocks.length <= 1) return;
       setBlocks((prev) => {
         const index = prev.findIndex((block) => block.key === key);
         const next = prev.filter((block) => block.key !== key);
@@ -276,6 +277,14 @@ const TopicBlockEditor = forwardRef<TopicBlockEditorHandle, Props>(
 
     const confirmDeleteViz = async () => {
       if (!vizDeleteTarget) return;
+      if (blocks.length <= 1) {
+        showError(
+          new Error("A topic must have at least one block."),
+          "Cannot delete visualization",
+        );
+        setVizDeleteTarget(null);
+        return;
+      }
       const target = vizDeleteTarget;
       try {
         await deleteVizMutation.mutateAsync(target.id);
@@ -386,6 +395,13 @@ const TopicBlockEditor = forwardRef<TopicBlockEditorHandle, Props>(
 
     const save = async () => {
       if (!hasEdits || saving) return;
+      if (blocks.length === 0) {
+        showError(
+          new Error("A topic must have at least one block."),
+          "Save failed",
+        );
+        return;
+      }
       const user = session?.user?.name;
       if (!user) {
         showError(new Error("You must be signed in to save."), "Save failed");
@@ -499,6 +515,7 @@ const TopicBlockEditor = forwardRef<TopicBlockEditorHandle, Props>(
                 ? () => setVizDeleteTarget(selectedViz)
                 : undefined
             }
+            deleteDisabled={blocks.length <= 1}
           />
         ) : (
           <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-dvrpc-gray-3">

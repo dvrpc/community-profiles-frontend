@@ -164,8 +164,7 @@ export type TopicBlock =
 export interface Topic extends CategoryBase {
   subcategory_id: number;
   is_visible?: boolean;
-  content: string;
-  blocks?: TopicBlock[];
+  blocks: TopicBlock[];
   citations: string[];
   products: string[];
   links: Link[];

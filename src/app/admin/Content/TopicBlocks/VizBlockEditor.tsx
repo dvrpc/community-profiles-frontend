@@ -22,11 +22,12 @@ interface Props {
   variables: VariableSuggestion[];
   onChange: (draft: VizDraft) => void;
   onDelete?: () => void;
+  deleteDisabled?: boolean;
 }
 
 const VizBlockEditor = forwardRef<VizBlockEditorHandle, Props>(
   function VizBlockEditor(
-    { vizId, draft, variables, onChange, onDelete },
+    { vizId, draft, variables, onChange, onDelete, deleteDisabled },
     ref,
   ) {
     const { data: sources } = useSource();
@@ -76,7 +77,13 @@ const VizBlockEditor = forwardRef<VizBlockEditorHandle, Props>(
             <button
               type="button"
               onClick={onDelete}
-              className="rounded border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+              disabled={deleteDisabled}
+              title={
+                deleteDisabled
+                  ? "A topic must keep at least one block"
+                  : undefined
+              }
+              className="rounded border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Delete visualization
             </button>
