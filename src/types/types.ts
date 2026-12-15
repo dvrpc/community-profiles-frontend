@@ -357,6 +357,53 @@ export type VariableForm = VariableBase & {
   id?: number;
 };
 
+export type ComputedVariableEngine = "internal" | "gis" | "ckan";
+export type ComputedVariableScope =
+  | "global"
+  | "region"
+  | "county"
+  | "municipality";
+export type ComputedVariableRunMode = "batch" | "per_geography";
+export type ComputedVariableValueType =
+  | "number"
+  | "string"
+  | "boolean"
+  | "json";
+
+export interface ComputedVariableBase {
+  name: string;
+  description?: string;
+  concept?: string;
+  engine: ComputedVariableEngine;
+  scope_level: ComputedVariableScope;
+  run_mode: ComputedVariableRunMode;
+  definition: string;
+  value_type?: ComputedVariableValueType;
+  last_edited_by?: string;
+}
+
+export type ComputedVariable = ComputedVariableBase & {
+  id: number;
+  last_error?: string | null;
+  last_updated?: string | null;
+};
+
+export type ComputedVariableForm = ComputedVariableBase & {
+  id?: number;
+};
+
+export interface ComputedVariableValue {
+  geoid: string | null;
+  value: unknown;
+  moe?: number | null;
+}
+
+export interface ComputedVariableTestResult {
+  values: ComputedVariableValue[];
+  count: number;
+  truncated: boolean;
+}
+
 export interface VariableSuggestion {
   id: number | string;
   name: string;
@@ -365,6 +412,7 @@ export interface VariableSuggestion {
   description?: string;
   concept?: string;
   isMetadata?: boolean;
+  isComputed?: boolean;
 }
 
 export interface ACSVariableMetadata {

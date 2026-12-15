@@ -42,6 +42,9 @@ import {
   VizUpdate,
   AdminTopicBlock,
   TopicBlockInput,
+  ComputedVariable,
+  ComputedVariableBase,
+  ComputedVariableTestResult,
 } from "@/types/types";
 import { PRODUCT_BASE_URL } from "@/consts";
 import { TreeLevel } from "@/app/admin/Dashboard";
@@ -214,6 +217,94 @@ export function useVariable() {
   return useQuery({
     queryKey: ["variable"],
     queryFn: () => apiGet<Variable[]>(`/variable`),
+  });
+}
+
+export function useComputedVariables() {
+  return useQuery({
+    queryKey: ["computed-variable"],
+    queryFn: () => apiGet<ComputedVariable[]>("/computed-variable"),
+  });
+}
+
+export function useCreateComputedVariable() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (variable: ComputedVariableBase) =>
+      apiPostAuthorized<ComputedVariable>("/computed-variable", variable),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["computed-variable"] });
+      qc.invalidateQueries({ queryKey: ["preview"] });
+    },
+  });
+}
+
+export function useUpdateComputedVariable() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      variable,
+    }: {
+      id: number;
+      variable: ComputedVariableBase;
+    }) =>
+      apiPutAuthorized<ComputedVariable>(
+        `/computed-variable/${id}`,
+        variable,
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["computed-variable"] });
+      qc.invalidateQueries({ queryKey: ["preview"] });
+    },
+  });
+}
+
+export function useDeleteComputedVariable() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      apiDeleteAuthorized<void>(`/computed-variable/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["computed-variable"] });
+    },
+  });
+}
+
+export function useTestComputedVariable() {
+  return useMutation({
+    mutationFn: (variable: ComputedVariableBase & { geoid?: string }) =>
+      apiPostAuthorized<ComputedVariableTestResult>(
+        "/computed-variable/test",
+        variable,
+      ),
+  });
+}
+
+export function useRefreshComputedVariable() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      apiPostAuthorized<ComputedVariable>(
+        `/computed-variable/${id}/refresh`,
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["computed-variable"] });
+      qc.invalidateQueries({ queryKey: ["preview"] });
+      qc.invalidateQueries({ queryKey: ["content"] });
+    },
+  });
+}
+
+export function useRefreshAllComputedVariables() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPostAuthorized("/computed-variable/refresh"),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["computed-variable"] });
+      qc.invalidateQueries({ queryKey: ["preview"] });
+      qc.invalidateQueries({ queryKey: ["content"] });
+    },
   });
 }
 
@@ -605,6 +696,8 @@ export function useAppMetadata() {
 export function useVariableSuggestions(geoLevel: GeoLevel) {
   const { data: variableData, isLoading: variablesLoading } =
     useGeoVariable(geoLevel);
+  const { data: computedData = [], isLoading: computedLoading } =
+    useComputedVariables();
   const { data: metadata = [], isLoading: metadataLoading } =
     useAppMetadata();
 
@@ -619,12 +712,34 @@ export function useVariableSuggestions(geoLevel: GeoLevel) {
         `Metadata value for ${item.key}`,
       isMetadata: true,
     }));
-    return [...(variableData ?? []), ...metadataSuggestions];
-  }, [variableData, metadata]);
+    const computedSuggestions = computedData
+      .filter((variable) => {
+        if (variable.scope_level === "global") return true;
+        if (variable.scope_level === "county") {
+          return geoLevel === "county" || geoLevel === "municipality";
+        }
+        return variable.scope_level === geoLevel;
+      })
+      .map((variable) => ({
+        id: `computed-${variable.id}`,
+        name: variable.name,
+        data_source: "computed",
+        concept: variable.concept || "Computed Variables",
+        description:
+          variable.description ||
+          `${variable.scope_level} computed variable`,
+        isComputed: true,
+      }));
+    return [
+      ...(variableData ?? []),
+      ...metadataSuggestions,
+      ...computedSuggestions,
+    ];
+  }, [variableData, computedData, metadata, geoLevel]);
 
   return {
     variables: suggestions,
-    isLoading: variablesLoading || metadataLoading,
+    isLoading: variablesLoading || metadataLoading || computedLoading,
   };
 }
 

@@ -1,24 +1,40 @@
 // components/BuildStatus.tsx
 import { useState } from "react";
-import { Loader2, Hammer } from "lucide-react";
+import { Loader2, Hammer, RefreshCw } from "lucide-react";
 import Button from "@/components/Buttons/Button";
-import { useBuildStatus, useTriggerBuild } from "@/lib/hooks";
+import {
+  useBuildStatus,
+  useRefreshAllComputedVariables,
+  useTriggerBuild,
+} from "@/lib/hooks";
 
 const buildCategories = ["acs", "gis", "ckan", "all"] as const;
 type BuildCategory = (typeof buildCategories)[number];
+type BuildAction = BuildCategory | "computed";
 
 export default function BuildStatus() {
   const { data: status } = useBuildStatus();
   const { mutate: triggerBuild, isPending } = useTriggerBuild();
-  const [pendingCategory, setPendingCategory] = useState<BuildCategory | null>(
+  const { mutate: refreshComputed, isPending: isRefreshingComputed } =
+    useRefreshAllComputedVariables();
+  const [pendingCategory, setPendingCategory] = useState<BuildAction | null>(
     null,
   );
 
   const isBuilding = status?.is_building ?? false;
+  const isActionPending = isPending || isRefreshingComputed;
   const closeConfirmation = () => setPendingCategory(null);
 
   function confirmBuild() {
     if (!pendingCategory) return;
+
+    if (pendingCategory === "computed") {
+      refreshComputed(undefined, {
+        onSuccess: closeConfirmation,
+        onError: closeConfirmation,
+      });
+      return;
+    }
 
     triggerBuild(
       { category: pendingCategory },
@@ -47,18 +63,26 @@ export default function BuildStatus() {
         )}
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {buildCategories.map((category) => (
           <Button
             key={category}
             type="primary"
-            disabled={isBuilding || isPending}
+            disabled={isBuilding || isActionPending}
             handleClick={() => setPendingCategory(category)}
           >
             <Hammer size={18} />
             {category.toUpperCase()}
           </Button>
         ))}
+        <Button
+          type="secondary"
+          disabled={isBuilding || isActionPending}
+          handleClick={() => setPendingCategory("computed")}
+        >
+          <RefreshCw size={18} />
+          Re-run Computed Variables
+        </Button>
       </div>
 
       {pendingCategory && (
@@ -73,7 +97,9 @@ export default function BuildStatus() {
               id="build-confirmation-title"
               className="mb-2 text-lg font-semibold"
             >
-              Start {pendingCategory.toUpperCase()} build?
+              {pendingCategory === "computed"
+                ? "Re-run all computed variables?"
+                : `Start ${pendingCategory.toUpperCase()} build?`}
             </h2>
 
             <div className="flex justify-end gap-3">
@@ -81,11 +107,15 @@ export default function BuildStatus() {
                 Cancel
               </Button>
               <Button
-                disabled={isPending}
+                disabled={isActionPending}
                 handleClick={confirmBuild}
                 type="primary"
               >
-                {isPending ? "Starting…" : "Start build"}
+                {isActionPending
+                  ? "Starting…"
+                  : pendingCategory === "computed"
+                    ? "Re-run"
+                    : "Start build"}
               </Button>
             </div>
           </div>

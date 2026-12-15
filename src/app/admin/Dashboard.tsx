@@ -13,7 +13,7 @@ import Header from "./Header";
 import SourceEditor from "./Source/SourceEditor";
 
 import { useSession } from "next-auth/react";
-import VariableEditor from "./Variables/VariableEditor";
+import VariablesSection from "./Variables/VariablesSection";
 import SqlEditor from "./SQL/SqlEditor";
 import BuildStatus from "./Build/BuildStatus";
 import { useAdminToast } from "./Toast/AdminToast";
@@ -229,7 +229,7 @@ export default function Dashboard() {
       {selectedMode === "variables" && (
         <div className="col-start-2 row-start-2 col-span-3 min-h-0 overflow-auto rounded-xl border border-dvrpc-gray-6 bg-white p-4 shadow-sm flex flex-col">
           <BuildStatus />
-          <VariableEditor />
+          <VariablesSection />
         </div>
       )}
       {selectedMode === "sql" && (
