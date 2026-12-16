@@ -147,7 +147,6 @@ export default function ComputedVariableEditor() {
                 <th className="px-3 py-2">Concept</th>
                 <th className="px-3 py-2">Engine</th>
                 <th className="px-3 py-2">Scope</th>
-                <th className="px-3 py-2">Run Mode</th>
                 <th className="px-3 py-2">Last Updated</th>
                 <th className="px-3 py-2 text-center">Actions</th>
               </tr>
@@ -174,7 +173,6 @@ export default function ComputedVariableEditor() {
                   <td className="px-3 py-2">{variable.concept || "—"}</td>
                   <td className="px-3 py-2 uppercase">{variable.engine}</td>
                   <td className="px-3 py-2">{variable.scope_level}</td>
-                  <td className="px-3 py-2">{variable.run_mode}</td>
                   <td className="px-3 py-2">
                     {variable.last_updated
                       ? new Date(variable.last_updated).toLocaleString()
@@ -214,7 +212,7 @@ export default function ComputedVariableEditor() {
               {!isLoading && sortedVariables.length === 0 && (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     className="px-3 py-6 text-center text-dvrpc-gray-3"
                   >
                     No computed variables defined yet.

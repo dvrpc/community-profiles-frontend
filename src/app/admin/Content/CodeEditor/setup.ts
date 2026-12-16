@@ -1,9 +1,8 @@
-import { EditorState } from "@codemirror/state";
+import { EditorState, Prec } from "@codemirror/state";
 import type { Extension } from "@codemirror/state";
 import {
   EditorView,
   crosshairCursor,
-  drawSelection,
   dropCursor,
   highlightActiveLine,
   highlightActiveLineGutter,
@@ -17,6 +16,7 @@ import {
   history,
   historyKeymap,
   indentWithTab,
+  selectAll,
 } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -34,7 +34,6 @@ export function createBaseEditorExtensions(): Extension[] {
     highlightActiveLineGutter(),
     highlightSpecialChars(),
     history(),
-    drawSelection(),
     dropCursor(),
     EditorState.allowMultipleSelections.of(true),
     indentOnInput(),
@@ -44,6 +43,10 @@ export function createBaseEditorExtensions(): Extension[] {
     crosshairCursor(),
     highlightActiveLine(),
     highlightSelectionMatches(),
+    Prec.highest(keymap.of([
+      { key: "Mod-a", run: selectAll },
+      { key: "Ctrl-a", run: selectAll },
+    ])),
     keymap.of([
       ...defaultKeymap,
       ...searchKeymap,

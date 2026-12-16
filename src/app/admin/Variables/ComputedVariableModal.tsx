@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import Button from "@/components/Buttons/Button";
-import GeographySelect from "../Components/GeographySelect";
 import { getPreviewErrorMessage } from "../Content/previewUtils";
 import { useTestComputedVariable } from "@/lib/hooks";
 import {
   ComputedVariable,
   ComputedVariableBase,
   ComputedVariableForm,
-  GeoLevel,
 } from "@/types/types";
 
 interface Props {
@@ -26,7 +24,6 @@ const emptyForm: ComputedVariableForm = {
   concept: "",
   engine: "internal",
   scope_level: "global",
-  run_mode: "batch",
   definition: "",
   value_type: "json",
 };
@@ -39,7 +36,6 @@ export default function ComputedVariableModal(props: Props) {
   const [form, setForm] = useState<ComputedVariableForm>(
     initialData ?? emptyForm,
   );
-  const [testGeoid, setTestGeoid] = useState("");
   const [error, setError] = useState("");
   const {
     mutate: testMutation,
@@ -50,7 +46,6 @@ export default function ComputedVariableModal(props: Props) {
 
   useEffect(() => {
     setForm(initialData ?? emptyForm);
-    setTestGeoid("");
     setError("");
   }, [initialData]);
 
@@ -70,7 +65,6 @@ export default function ComputedVariableModal(props: Props) {
     concept: form.concept,
     engine: form.engine,
     scope_level: form.scope_level,
-    run_mode: form.run_mode,
     definition: form.definition,
     value_type: form.value_type,
     last_edited_by: session?.user?.name,
@@ -87,27 +81,13 @@ export default function ComputedVariableModal(props: Props) {
       setError("SQL definition is required.");
       return false;
     }
-    if (
-      form.scope_level === "global" &&
-      form.run_mode === "per_geography"
-    ) {
-      setError("Computed variables cannot use per_geography mode when scope is global.");
-      return false;
-    }
-    if (form.engine === "ckan" && form.run_mode === "per_geography") {
-      setError("CKAN queries do not support per_geography mode.");
-      return false;
-    }
     return true;
   };
 
   const handleTest = () => {
     if (!validate()) return;
     setError("");
-    testMutation({
-      ...buildBase(),
-      geoid: testGeoid || undefined,
-    });
+    testMutation(buildBase());
   };
 
   const handleSaveClick = () => {
@@ -164,7 +144,7 @@ export default function ComputedVariableModal(props: Props) {
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block font-medium">
                 Engine <span className="text-red-600">*</span>
@@ -196,20 +176,6 @@ export default function ComputedVariableModal(props: Props) {
                 <option value="municipality">Municipality</option>
               </select>
             </div>
-            <div>
-              <label className="mb-1 block font-medium">
-                Run Mode <span className="text-red-600">*</span>
-              </label>
-              <select
-                name="run_mode"
-                value={form.run_mode}
-                onChange={handleChange}
-                className="w-full cursor-pointer rounded-lg border p-2"
-              >
-                <option value="batch">Batch</option>
-                <option value="per_geography">Per geography</option>
-              </select>
-            </div>
           </div>
 
           <div>
@@ -225,33 +191,16 @@ export default function ComputedVariableModal(props: Props) {
             />
             <div className="mt-1 space-y-1 text-xs text-dvrpc-gray-3">
               <p>
-                Batch (global scope): return one row with a{" "}
+                Global scope: return one row with a{" "}
                 <code className="font-mono">value</code> column.
               </p>
               <p>
-                Batch scoped: return rows with{" "}
+                Scoped: return rows with{" "}
                 <code className="font-mono">geoid</code> and{" "}
-                <code className="font-mono">value</code> columns (optional{" "}
-                <code className="font-mono">moe</code>).
-              </p>
-              <p>
-                Per geography: use{" "}
-                <code className="font-mono">:geoid</code> in the query and
-                return one row with a{" "}
-                <code className="font-mono">value</code> column.
+                <code className="font-mono">value</code> columns.
               </p>
             </div>
           </div>
-
-          {form.run_mode === "per_geography" &&
-            (form.scope_level === "county" ||
-              form.scope_level === "municipality") && (
-              <GeographySelect
-                geoLevel={form.scope_level as GeoLevel}
-                geoid={testGeoid || undefined}
-                setGeoid={setTestGeoid}
-              />
-            )}
 
           <div className="flex items-center gap-3">
             <Button

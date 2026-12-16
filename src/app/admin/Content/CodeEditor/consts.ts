@@ -18,6 +18,7 @@ export const EDITOR_THEME = EditorView.theme({
   ".cm-content": {
     padding: "12px 0",
     caretColor: "#111827",
+    userSelect: "text",
   },
   ".cm-gutters": {
     backgroundColor: "#f9fafb",

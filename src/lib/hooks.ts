@@ -273,7 +273,7 @@ export function useDeleteComputedVariable() {
 
 export function useTestComputedVariable() {
   return useMutation({
-    mutationFn: (variable: ComputedVariableBase & { geoid?: string }) =>
+    mutationFn: (variable: ComputedVariableBase) =>
       apiPostAuthorized<ComputedVariableTestResult>(
         "/computed-variable/test",
         variable,
@@ -713,13 +713,11 @@ export function useVariableSuggestions(geoLevel: GeoLevel) {
       isMetadata: true,
     }));
     const computedSuggestions = computedData
-      .filter((variable) => {
-        if (variable.scope_level === "global") return true;
-        if (variable.scope_level === "county") {
-          return geoLevel === "county" || geoLevel === "municipality";
-        }
-        return variable.scope_level === geoLevel;
-      })
+      .filter(
+        (variable) =>
+          variable.scope_level === "global" ||
+          variable.scope_level === geoLevel,
+      )
       .map((variable) => ({
         id: `computed-${variable.id}`,
         name: variable.name,

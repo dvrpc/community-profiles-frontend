@@ -363,7 +363,6 @@ export type ComputedVariableScope =
   | "region"
   | "county"
   | "municipality";
-export type ComputedVariableRunMode = "batch" | "per_geography";
 export type ComputedVariableValueType =
   | "number"
   | "string"
@@ -376,7 +375,6 @@ export interface ComputedVariableBase {
   concept?: string;
   engine: ComputedVariableEngine;
   scope_level: ComputedVariableScope;
-  run_mode: ComputedVariableRunMode;
   definition: string;
   value_type?: ComputedVariableValueType;
   last_edited_by?: string;
@@ -395,7 +393,6 @@ export type ComputedVariableForm = ComputedVariableBase & {
 export interface ComputedVariableValue {
   geoid: string | null;
   value: unknown;
-  moe?: number | null;
 }
 
 export interface ComputedVariableTestResult {
