@@ -8,6 +8,7 @@ import {
   toVizPreviewFile,
 } from "./utils";
 import { GeoLevel, Viz, VizFile } from "@/types/types";
+import { getBlockSpanClass } from "@/components/Content/blockLayout";
 
 interface Props {
   blocks: EditableTopicBlock[];
@@ -50,9 +51,7 @@ export default function TopicFullPreview({
         return (
           <div
             key={block.key}
-            className={
-              block.width === "half" ? "md:col-span-6" : "md:col-span-12"
-            }
+            className={getBlockSpanClass(block.width, block.type)}
           >
             {block.type === "text" ? (
               <TextBlockPreview

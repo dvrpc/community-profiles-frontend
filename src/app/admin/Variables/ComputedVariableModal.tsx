@@ -191,11 +191,11 @@ export default function ComputedVariableModal(props: Props) {
             />
             <div className="mt-1 space-y-1 text-xs text-dvrpc-gray-3">
               <p>
-                Global scope: return one row with a{" "}
+                Global and regional scope: return one row with a{" "}
                 <code className="font-mono">value</code> column.
               </p>
               <p>
-                Scoped: return rows with{" "}
+                County and municipality scope: return rows with{" "}
                 <code className="font-mono">geoid</code> and{" "}
                 <code className="font-mono">value</code> columns.
               </p>
@@ -229,7 +229,13 @@ export default function ComputedVariableModal(props: Props) {
           {testData && (
             <div className="max-h-56 overflow-auto rounded border border-gray-200 bg-gray-50 p-3">
               <pre className="whitespace-pre-wrap break-words text-xs">
-                {JSON.stringify(testData.values, null, 2)}
+                {JSON.stringify(
+                  testData.value !== undefined
+                    ? testData.value
+                    : testData.values,
+                  null,
+                  2,
+                )}
               </pre>
             </div>
           )}

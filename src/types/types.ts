@@ -391,12 +391,13 @@ export type ComputedVariableForm = ComputedVariableBase & {
 };
 
 export interface ComputedVariableValue {
-  geoid: string | null;
+  geoid?: string | null;
   value: unknown;
 }
 
 export interface ComputedVariableTestResult {
-  values: ComputedVariableValue[];
+  value?: unknown;
+  values?: ComputedVariableValue[];
   count: number;
   truncated: boolean;
 }

@@ -3,6 +3,7 @@
 import { GeoLevel, TopicBlock, Viz } from "@/types/types";
 import { VizRenderer } from "../Visualizations/Vizualizations";
 import { useTopicVisualizations } from "../Visualizations/useTopicVisualizations";
+import { getBlockSpanClass } from "./blockLayout";
 
 interface Props {
   topicId: number;
@@ -73,9 +74,7 @@ export default function TopicBlocks({
       {blocks.map((block) => (
         <div
           key={block.id}
-          className={
-            block.width === "half" ? "md:col-span-6" : "md:col-span-12"
-          }
+          className={getBlockSpanClass(block.width, block.type)}
         >
           <BlockContent
             block={block}
