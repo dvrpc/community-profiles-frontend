@@ -28,18 +28,6 @@ export default function Header(props: Props) {
     </li>
   );
 
-  const vizTab = () => (
-    <li className="me-2">
-      <a
-        onClick={() => setCurrentTab("viz")}
-        className={`inline-block ${currentTab == "viz" ? highlightTab : "border-b-2 border-transparent"
-          } p-4 rounded-t-lg hover:text-gray-600 hover:border-dvrpc-gray-6`}
-      >
-        Visualizations
-      </a>
-    </li>
-  );
-
   const propertiesTab = () => (
     <li className="me-2">
       <a
@@ -123,7 +111,6 @@ export default function Header(props: Props) {
       <div className="min-w-0 flex-1 self-stretch text-center text-sm font-medium text-dvrpc-gray-2">
         <ul className="flex flex-wrap -mb-px">
           {treeLevel != "subcategory" && contentTab()}
-          {treeLevel == "topic" && vizTab()}
           {(treeLevel == "topic" || treeLevel == "subcategory") &&
             propertiesTab()}
           {sourceTab()}

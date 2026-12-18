@@ -145,14 +145,64 @@ export interface Subcategory extends CategoryBase {
   topics: Topic[];
 }
 
+export type BlockWidth = "full" | "half";
+
+export type TopicBlock =
+  | {
+      id: number;
+      type: "text";
+      width: BlockWidth;
+      html: string;
+    }
+  | {
+      id: number;
+      type: "viz";
+      width: BlockWidth;
+      viz_id: number;
+    };
+
 export interface Topic extends CategoryBase {
   subcategory_id: number;
   is_visible?: boolean;
-  content: string;
+  blocks: TopicBlock[];
   citations: string[];
   products: string[];
   links: Link[];
   variables: string[];
+}
+
+export interface AdminTopicTextBlock {
+  id: number;
+  topic_id: number;
+  sort_weight: number;
+  type: "text";
+  width: BlockWidth;
+  content_id: number;
+  content: {
+    id: number;
+    file: string;
+    updated_at?: string;
+    last_edited_by?: string | null;
+  };
+}
+
+export interface AdminTopicVizBlock {
+  id: number;
+  topic_id: number;
+  sort_weight: number;
+  type: "viz";
+  width: BlockWidth;
+  viz_id: number;
+}
+
+export type AdminTopicBlock = AdminTopicTextBlock | AdminTopicVizBlock;
+
+export interface TopicBlockInput {
+  id?: number;
+  type: "text" | "viz";
+  width: BlockWidth;
+  content_id?: number;
+  viz_id?: number;
 }
 
 export interface SubcategoryCreate {
@@ -306,6 +356,62 @@ export type Variable = VariableBase & {
 export type VariableForm = VariableBase & {
   id?: number;
 };
+
+export type ComputedVariableEngine = "internal" | "gis" | "ckan";
+export type ComputedVariableScope =
+  | "global"
+  | "region"
+  | "county"
+  | "municipality";
+export type ComputedVariableValueType =
+  | "number"
+  | "string"
+  | "boolean"
+  | "json";
+
+export interface ComputedVariableBase {
+  name: string;
+  description?: string;
+  concept?: string;
+  engine: ComputedVariableEngine;
+  scope_level: ComputedVariableScope;
+  definition: string;
+  value_type?: ComputedVariableValueType;
+  last_edited_by?: string;
+}
+
+export type ComputedVariable = ComputedVariableBase & {
+  id: number;
+  last_error?: string | null;
+  last_updated?: string | null;
+};
+
+export type ComputedVariableForm = ComputedVariableBase & {
+  id?: number;
+};
+
+export interface ComputedVariableValue {
+  geoid?: string | null;
+  value: unknown;
+}
+
+export interface ComputedVariableTestResult {
+  value?: unknown;
+  values?: ComputedVariableValue[];
+  count: number;
+  truncated: boolean;
+}
+
+export interface VariableSuggestion {
+  id: number | string;
+  name: string;
+  data_source: string;
+  acs_variable?: string;
+  description?: string;
+  concept?: string;
+  isMetadata?: boolean;
+  isComputed?: boolean;
+}
 
 export interface ACSVariableMetadata {
   name: string;

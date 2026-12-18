@@ -1,12 +1,18 @@
 "use client";
 
-import Button from "@/components/Buttons/Button";
-import { useContentPreview } from "@/lib/hooks";
-import { useEffect } from "react";
-import MarkdownEditor from "./MarkdownEditor";
+import { useEffect, useMemo, useRef } from "react";
+import MarkdownEditor, {
+  MarkdownEditorHandle,
+} from "./MarkdownEditor/MarkdownEditor";
 import MarkdownPreview from "./MarkdownPreview";
+import VariableBrowser from "./MarkdownEditor/VariableBrowser";
 import VersionControl from "./VersionControl";
+import ContentWorkspace from "./Workspace/ContentWorkspace";
 import { Content, GeoLevel } from "@/types/types";
+import PreviewError from "./PreviewError";
+import { validateTemplate } from "./MarkdownEditor/utils";
+import { useDebouncedValue } from "./previewUtils";
+import { useContentPreview, useVariableSuggestions } from "@/lib/hooks";
 
 interface Props {
   value: string;
@@ -16,7 +22,7 @@ interface Props {
   isPending: boolean;
   geoid: string | undefined;
   setValue: (value: string) => void;
-  handleSave: () => void
+  handleSave: () => void;
   setHasEdits: (hasEdits: boolean) => void;
   handleVersionChange: (file: string, index: number) => void;
 }
@@ -33,8 +39,26 @@ export default function ContentWrapper({
   setHasEdits,
   handleVersionChange,
 }: Props) {
+  const editorRef = useRef<MarkdownEditorHandle>(null);
+  const debouncedValue = useDebouncedValue(value, 450);
 
-  const { data: preview } = useContentPreview(value, geoLevel, geoid);
+  const { variables, isLoading: variablesLoading } =
+    useVariableSuggestions(geoLevel);
+  const variableNames = useMemo(
+    () => new Set(variables.map((variable) => variable.name)),
+    [variables],
+  );
+
+  const issues = useMemo(
+    () => validateTemplate(value, variableNames),
+    [value, variableNames],
+  );
+
+  const {
+    data: preview,
+    error: previewError,
+    isFetching: previewLoading,
+  } = useContentPreview(debouncedValue, geoLevel, geoid);
 
   useEffect(() => {
     if (content) {
@@ -45,37 +69,72 @@ export default function ContentWrapper({
 
   if (!content) return <p>Loading content...</p>;
 
+  const previewMessage = previewError ? (
+    <PreviewError error={previewError} />
+  ) : (
+    <MarkdownPreview content={preview ? preview : ""} />
+  );
+
   return (
-    <>
-      <div className="col-start-2 row-start-2 min-h-0 overflow-auto rounded-xl border border-dvrpc-gray-6 bg-white p-4 shadow-sm">
-        <h3 className="mb-3 text-lg font-semibold text-dvrpc-gray-1">Editor</h3>
+    <ContentWorkspace
+      title="Category Content"
+      status={
+        issues.length > 0 ? (
+          <span
+            className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+            title={issues.map((issue) => issue.message).join("\n")}
+          >
+            {issues.length} {issues.length === 1 ? "issue" : "issues"}
+          </span>
+        ) : undefined
+      }
+      hasEdits={hasEdits}
+      isPending={isPending}
+      onSave={handleSave}
+      composer={
         <MarkdownEditor
+          ref={editorRef}
           value={value}
+          variables={variables}
+          variableNames={variableNames}
           handleChange={(nextValue) => {
             setValue(nextValue);
             setHasEdits(true);
           }}
         />
-      </div>
-      <div className="col-start-3 row-start-2 min-h-0 overflow-auto rounded-xl border border-dvrpc-gray-6 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-dvrpc-gray-1">Preview</h3>
-          <Button
-            disabled={!hasEdits || isPending}
-            handleClick={handleSave}
-            type="primary"
-          >
-            {isPending ? "Saving..." : "Save Content"}
-          </Button>
+      }
+      inspector={{
+        preview: (
+          <div>
+            {previewLoading && (
+              <p className="mb-2 text-xs text-dvrpc-gray-4">Rendering...</p>
+            )}
+            {previewMessage}
+          </div>
+        ),
+        history: (
+          <VersionControl
+            content={content}
+            handleClick={handleVersionChange}
+          />
+        ),
+        variables: (
+          <VariableBrowser
+            variables={variables}
+            isLoading={variablesLoading}
+            content={value}
+            onInsert={(name) => editorRef.current?.insertVariable(name)}
+          />
+        ),
+      }}
+      fullPreview={
+        <div>
+          {previewLoading && (
+            <p className="mb-2 text-xs text-dvrpc-gray-4">Rendering...</p>
+          )}
+          {previewMessage}
         </div>
-        <MarkdownPreview content={preview ? preview : ""} />
-      </div>
-      <div className="col-start-4 row-start-2 min-h-0 overflow-auto rounded-xl border border-dvrpc-gray-6 bg-white shadow-sm">
-        <VersionControl
-          content={content}
-          handleClick={handleVersionChange}
-        />
-      </div>
-    </>
+      }
+    />
   );
 }

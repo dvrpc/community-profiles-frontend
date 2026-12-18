@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useContent, useUpdateContent } from "../../lib/hooks";
 import CategorySidebar from "./CategorySidebar/CategorySidebar";
 import ContentWrapper from "./Content/ContentWrapper";
-import VizTable from "./Viz/VizTable";
+import TopicBlockEditor, {
+  TopicBlockEditorHandle,
+} from "./Content/TopicBlocks/TopicBlockEditor";
 import UnsavedChangesModal from "./UnsavedChangesModal";
 import { GeoLevel } from "@/types/types";
 import Header from "./Header";
 import SourceEditor from "./Source/SourceEditor";
 
 import { useSession } from "next-auth/react";
-import VariableEditor from "./Variables/VariableEditor";
+import VariablesSection from "./Variables/VariablesSection";
 import SqlEditor from "./SQL/SqlEditor";
 import BuildStatus from "./Build/BuildStatus";
 import { useAdminToast } from "./Toast/AdminToast";
@@ -20,7 +22,6 @@ import SubcategoryPropertiesForm from "./Form/SubcategoryPropertiesForm";
 
 export type Mode =
   | "content"
-  | "viz"
   | "properties"
   | "sources"
   | "variables"
@@ -40,6 +41,7 @@ export default function Dashboard() {
   const [selectedTreeLevel, setSelectedTreeLevel] =
     useState<TreeLevel>("category");
   const [contentText, setContentText] = useState<string>("");
+  const topicEditorRef = useRef<TopicBlockEditorHandle>(null);
 
   const [hasEdits, setHasEdits] = useState(false);
 
@@ -65,7 +67,7 @@ export default function Dashboard() {
     if (selectedTreeLevel !== "category") {
       setSelectedId(1);
       setSelectedTreeLevel("category");
-      if (selectedMode === "properties" || selectedMode === "viz") {
+      if (selectedMode === "properties") {
         setSelectedMode("content");
       }
     }
@@ -85,7 +87,7 @@ export default function Dashboard() {
       return;
     }
 
-    if (!["content", "viz", "properties"].includes(selectedMode)) {
+    if (!["content", "properties"].includes(selectedMode)) {
       setSelectedMode("content");
     }
   }
@@ -100,9 +102,9 @@ export default function Dashboard() {
     applySelection(id, newTreeLevel);
   }
 
-  function handleContinue(save: boolean) {
+  async function handleContinue(save: boolean) {
     if (save) {
-      handleSaveClick();
+      await handleSaveClick();
     }
 
     if (!pendingChange) {
@@ -139,8 +141,13 @@ export default function Dashboard() {
     );
   };
 
-  function handleSaveClick() {
-    if (selectedMode === "content") saveContent();
+  async function handleSaveClick() {
+    if (selectedMode !== "content") return;
+    if (selectedTreeLevel === "topic") {
+      await topicEditorRef.current?.save();
+      return;
+    }
+    saveContent();
   }
 
   function handleModeChange(mode: Mode) {
@@ -179,9 +186,18 @@ export default function Dashboard() {
           selectedTreeLevel={selectedTreeLevel}
         />
       </aside>
-      {selectedMode == "content" && (
-        <>
-          {content && (
+      {selectedMode == "content" &&
+        (selectedTreeLevel === "topic" ? (
+          <TopicBlockEditor
+            ref={topicEditorRef}
+            topicId={selectedId}
+            geoLevel={selectedGeoLevel}
+            geoid={geoid}
+            hasEdits={hasEdits}
+            setHasEdits={setHasEdits}
+          />
+        ) : (
+          content && (
             <ContentWrapper
               value={contentText}
               content={content}
@@ -194,18 +210,8 @@ export default function Dashboard() {
               setHasEdits={setHasEdits}
               handleVersionChange={handleVersionChange}
             />
-          )}
-        </>
-      )}
-      {selectedMode == "viz" && (
-        <div className="col-start-2 row-start-2 col-span-3 min-h-0 overflow-auto rounded-xl border border-dvrpc-gray-6 bg-white p-4 shadow-sm">
-          <VizTable
-            topicId={selectedId}
-            geoLevel={selectedGeoLevel}
-            geoid={geoid}
-          />
-        </div>
-      )}
+          )
+        ))}
       {selectedMode === "properties" && (
         <div className="col-start-2 row-start-2 col-span-3 min-h-0 overflow-auto rounded-xl border border-dvrpc-gray-6 bg-white p-4 shadow-sm">
           {selectedTreeLevel === "topic" ? (
@@ -223,7 +229,7 @@ export default function Dashboard() {
       {selectedMode === "variables" && (
         <div className="col-start-2 row-start-2 col-span-3 min-h-0 overflow-auto rounded-xl border border-dvrpc-gray-6 bg-white p-4 shadow-sm flex flex-col">
           <BuildStatus />
-          <VariableEditor />
+          <VariablesSection />
         </div>
       )}
       {selectedMode === "sql" && (
